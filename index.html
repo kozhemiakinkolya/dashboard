@@ -444,6 +444,7 @@
       border: 1px solid transparent;
       font-variant-numeric: tabular-nums;
       position: relative;
+      touch-action: manipulation;
     }
 
     .h-cell.on {
@@ -572,16 +573,16 @@
               <div class="weather-icon-big" id="wIcon">⛅</div>
               <div>
                 <div class="weather-temp-big" id="wTemp">--°</div>
-                <div class="weather-desc" id="wDesc">Завантаження...</div>
+                <div class="weather-desc" id="wDesc">Оновлення...</div>
                 <div class="weather-details" id="wDetails">Вітер: -- м/с • Волог.: --%</div>
               </div>
             </div>
             <div class="weather-hourly" id="wHourly">
-              <div class="hour-item"><span class="hour-time">--:--</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
-              <div class="hour-item"><span class="hour-time">--:--</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
-              <div class="hour-item"><span class="hour-time">--:--</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
-              <div class="hour-item"><span class="hour-time">--:--</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
-              <div class="hour-item"><span class="hour-time">--:--</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
+              <div class="hour-item"><span class="hour-time">--:00</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
+              <div class="hour-item"><span class="hour-time">--:00</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
+              <div class="hour-item"><span class="hour-time">--:00</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
+              <div class="hour-item"><span class="hour-time">--:00</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
+              <div class="hour-item"><span class="hour-time">--:00</span><span class="hour-ico">⏳</span><span class="hour-temp">--°</span></div>
             </div>
           </div>
         </div>
@@ -630,11 +631,96 @@
   </div>
 
   <script>
-    // ================= 1. ГОДИННИК ТА ДАТА =================
+    // ================= 1. ГРАФІК ВІДКЛЮЧЕНЬ СВІТЛА (ІНІЦІАЛІЗУЄМО ПЕРШИМ) =================
+    const queueSelect = document.getElementById('queueSelect');
+    const hoursGrid = document.getElementById('hoursGrid');
+    const powerNowBadge = document.getElementById('powerNowBadge');
+
+    const stateClasses = ['on', 'maybe', 'off'];
+
+    const defaultSchedules = {
+      '1': [2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1],
+      '2': [1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0],
+      '3': [0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2],
+      '4': [2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1],
+      '5': [1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0],
+      '6': [0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2]
+    };
+
+    let currentQueue = localStorage.getItem('poltava_power_queue') || '3';
+    if (!defaultSchedules[currentQueue]) currentQueue = '3';
+    queueSelect.value = currentQueue;
+
+    function getScheduleForQueue(q) {
+      try {
+        const saved = localStorage.getItem(`poltava_schedule_q_${q}`);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 24) {
+            return parsed.map(v => (typeof v === 'number' && v >= 0 && v <= 2 ? v : 0));
+          }
+        }
+      } catch (e) {}
+      return [...defaultSchedules[q]];
+    }
+
+    function saveScheduleForQueue(q, arr) {
+      try {
+        localStorage.setItem(`poltava_schedule_q_${q}`, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function updatePowerBadge(schedule, currentHour) {
+      const nowState = schedule[currentHour] ?? 0;
+      powerNowBadge.className = 'power-now-badge';
+      if (nowState === 0) {
+        powerNowBadge.textContent = 'Є світло';
+      } else if (nowState === 1) {
+        powerNowBadge.classList.add('maybe');
+        powerNowBadge.textContent = 'Можливе вимкн.';
+      } else {
+        powerNowBadge.classList.add('off');
+        powerNowBadge.textContent = 'Відключення';
+      }
+    }
+
+    function renderPowerGrid() {
+      const schedule = getScheduleForQueue(currentQueue);
+      const currentHour = new Date().getHours();
+      hoursGrid.innerHTML = '';
+
+      for (let hour = 0; hour < 24; hour++) {
+        const stateIdx = schedule[hour] ?? 0;
+        const cell = document.createElement('div');
+        cell.className = `h-cell ${stateClasses[stateIdx]}${hour === currentHour ? ' current-hour' : ''}`;
+        cell.textContent = String(hour).padStart(2, '0');
+
+        cell.onclick = function () {
+          const currentArr = getScheduleForQueue(currentQueue);
+          currentArr[hour] = (currentArr[hour] + 1) % 3;
+          saveScheduleForQueue(currentQueue, currentArr);
+          renderPowerGrid();
+        };
+
+        hoursGrid.appendChild(cell);
+      }
+
+      updatePowerBadge(schedule, currentHour);
+    }
+
+    queueSelect.addEventListener('change', (e) => {
+      currentQueue = e.target.value;
+      localStorage.setItem('poltava_power_queue', currentQueue);
+      renderPowerGrid();
+    });
+
+    renderPowerGrid();
+
+    // ================= 2. ГОДИННИК ТА ДАТА =================
     const daysUk = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота'];
     const monthsUk = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 
-    let lastRenderedHour = -1;
+    let lastRenderedHour = new Date().getHours();
 
     function updateClock() {
       const now = new Date();
@@ -659,7 +745,7 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    // ================= 2. ПОГОДА (OPEN-METEO ДЛЯ ПОЛТАВИ) =================
+    // ================= 3. ПОГОДА (OPEN-METEO ДЛЯ ПОЛТАВИ) =================
     const POLTAVA_LAT = 49.5883;
     const POLTAVA_LON = 34.5514;
 
@@ -676,22 +762,33 @@
       return { icon: '🌡️', text: 'Помірна' };
     }
 
+    function getLocalDateHourPrefix(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const h = String(dateObj.getHours()).padStart(2, '0');
+      return `${y}-${m}-${d}T${h}`;
+    }
+
     async function fetchWeather() {
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${POLTAVA_LAT}&longitude=${POLTAVA_LON}&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&wind_speed_unit=ms&timezone=Europe%2FKyiv&forecast_days=2`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${POLTAVA_LAT}&longitude=${POLTAVA_LON}&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,is_day&wind_speed_unit=ms&timezone=auto&forecast_days=2`;
         const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
 
         const curr = data.current;
         const meta = getWeatherMeta(curr.weather_code, curr.is_day);
+        const tempRounded = Math.round(curr.temperature_2m);
 
         document.getElementById('wIcon').textContent = meta.icon;
-        document.getElementById('wTemp').textContent = `${Math.round(curr.temperature_2m)}°`;
+        document.getElementById('wTemp').textContent = `${tempRounded > 0 ? '+' + tempRounded : tempRounded}°`;
         document.getElementById('wDesc').textContent = meta.text;
         document.getElementById('wDetails').textContent = `Вітер: ${curr.wind_speed_10m.toFixed(1)} м/с • Волог.: ${curr.relative_humidity_2m}%`;
 
-        const nowIso = new Date().toISOString().slice(0, 13);
-        let startIdx = data.hourly.time.findIndex(t => t.startsWith(nowIso));
+        // Шукаємо поточну годину за локальним часом пристрою
+        const localPrefix = getLocalDateHourPrefix(new Date());
+        let startIdx = data.hourly.time.findIndex(t => t.startsWith(localPrefix));
         if (startIdx === -1) startIdx = new Date().getHours();
 
         const hourlyContainer = document.getElementById('wHourly');
@@ -702,7 +799,8 @@
           if (idx < data.hourly.time.length) {
             const timeStr = data.hourly.time[idx].slice(11, 16);
             const tempVal = Math.round(data.hourly.temperature_2m[idx]);
-            const hMeta = getWeatherMeta(data.hourly.weather_code[idx], 1);
+            const isDayHour = data.hourly.is_day ? data.hourly.is_day[idx] : 1;
+            const hMeta = getWeatherMeta(data.hourly.weather_code[idx], isDayHour);
 
             const div = document.createElement('div');
             div.className = 'hour-item';
@@ -715,13 +813,15 @@
           }
         }
       } catch (e) {
-        document.getElementById('wDesc').textContent = 'Помилка мережі';
+        console.error('Weather error:', e);
+        document.getElementById('wDesc').textContent = 'Немає зв’язку з API';
       }
     }
+
     fetchWeather();
     setInterval(fetchWeather, 20 * 60 * 1000);
 
-    // ================= 3. КАРТА ПОВІТРЯНИХ ТРИВОГ =================
+    // ================= 4. КАРТА ПОВІТРЯНИХ ТРИВОГ =================
     const tokenInput = document.getElementById('apiToken');
     const savedToken = localStorage.getItem('alerts_api_token') || '';
     tokenInput.value = savedToken;
@@ -750,7 +850,7 @@
 
       regions.forEach(el => {
         const name = el.getAttribute('data-name');
-        const active = activeRegionNames.some(r => r.includes(name) || name.includes(r));
+        const active = activeRegionNames.some(r => r && (r.includes(name) || name.includes(r)));
         el.classList.toggle('active-alert', active);
         if (name === 'Полтавська область' && active) {
           isPoltavaAlert = true;
@@ -812,80 +912,6 @@
 
     fetchAlerts();
     setInterval(fetchAlerts, 45 * 1000);
-
-    // ================= 4. ГРАФІК ВІДКЛЮЧЕНЬ СВІТЛА =================
-    const queueSelect = document.getElementById('queueSelect');
-    const hoursGrid = document.getElementById('hoursGrid');
-    const powerNowBadge = document.getElementById('powerNowBadge');
-
-    const stateClasses = ['on', 'maybe', 'off'];
-
-    const defaultSchedules = {
-      '1': [2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1],
-      '2': [1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0],
-      '3': [0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2],
-      '4': [2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1, 2,2,0,0,1,1],
-      '5': [1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0, 1,1,2,2,0,0],
-      '6': [0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2, 0,0,1,1,2,2]
-    };
-
-    let currentQueue = localStorage.getItem('poltava_power_queue') || '3';
-    queueSelect.value = currentQueue;
-
-    function getScheduleForQueue(q) {
-      const saved = localStorage.getItem(`poltava_schedule_q_${q}`);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {}
-      }
-      return [...defaultSchedules[q]];
-    }
-
-    function saveScheduleForQueue(q, arr) {
-      localStorage.setItem(`poltava_schedule_q_${q}`, JSON.stringify(arr));
-    }
-
-    function renderPowerGrid() {
-      const schedule = getScheduleForQueue(currentQueue);
-      const currentHour = new Date().getHours();
-      hoursGrid.innerHTML = '';
-
-      schedule.forEach((stateIdx, hour) => {
-        const cell = document.createElement('div');
-        const stateName = stateClasses[stateIdx];
-        cell.className = `h-cell ${stateName}${hour === currentHour ? ' current-hour' : ''}`;
-        cell.textContent = String(hour).padStart(2, '0');
-
-        cell.addEventListener('click', () => {
-          schedule[hour] = (schedule[hour] + 1) % 3;
-          saveScheduleForQueue(currentQueue, schedule);
-          renderPowerGrid();
-        });
-
-        hoursGrid.appendChild(cell);
-      });
-
-      const nowState = schedule[currentHour];
-      powerNowBadge.className = 'power-now-badge';
-      if (nowState === 0) {
-        powerNowBadge.textContent = 'Є світло';
-      } else if (nowState === 1) {
-        powerNowBadge.classList.add('maybe');
-        powerNowBadge.textContent = 'Можливе вимкн.';
-      } else {
-        powerNowBadge.classList.add('off');
-        powerNowBadge.textContent = 'Відключення';
-      }
-    }
-
-    queueSelect.addEventListener('change', (e) => {
-      currentQueue = e.target.value;
-      localStorage.setItem('poltava_power_queue', currentQueue);
-      renderPowerGrid();
-    });
-
-    renderPowerGrid();
 
     // ================= 5. РЕЖИМ НЕ ЗАСИНАТИ (WAKE LOCK), НІЧ ТА FULLSCREEN =================
     let wakeLock = null;
