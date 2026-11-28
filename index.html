@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Полтава Інфо-Екран — Redmi 8T</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифт Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        oled: '#09090b',
+                        card: '#121216',
+                        cardBorder: '#222228',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Базові стилі для оптимізації під старе залізо та альбомний режим */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        /* Приховування скролбарів */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121216;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 4px;
+        }
+        /* Плавне перемикання без важких анімацій */
+        .region-node {
+            transition: fill 0.3s ease, stroke 0.3s ease;
+        }
+        /* Нічний фільтр затемнення */
+        #night-dim-overlay {
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2.5 sm:p-3.5 text-zinc-100 antialiased">
+
+    <!-- Оверлей для автоматичного нічного затемнення (23:00 - 07:00) -->
+    <div id="night-dim-overlay" class="fixed inset-0 bg-black opacity-0 z-40"></div>
+
+    <!-- ВЕРХНЯ ПАНЕЛЬ КЕРУВАННЯ ТА СТАТУСУ -->
+    <header class="flex flex-wrap items-center justify-between gap-2 mb-2.5 bg-card border border-cardBorder rounded-2xl px-3.5 py-2">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" id="connection-dot"></span>
+            <span class="text-xs sm:text-sm font-semibold tracking-wide text-zinc-300">ПОЛТАВА • ІНФО-ДИСПЛЕЙ</span>
+            <span id="demo-badge" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                Демо-режим тривог
+            </span>
+        </div>
+
+        <!-- Кнопки швидких дій для Redmi Note 8T -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Кнопка Wake Lock (Не вимикати екран) -->
+            <button id="btn-wakelock" onclick="toggleWakeLock()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/80 transition">
+                <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <span id="wakelock-text" class="hidden sm:inline">Екран: Авто</span>
+            </button>
+
+            <!-- Кнопка Нічного режиму -->
+            <button id="btn-night" onclick="toggleNightModeSetting()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/80 transition">
+                <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                <span id="night-text" class="hidden sm:inline">Ніч: Авто</span>
+            </button>
+
+            <!-- Кнопка Налаштувань -->
+            <button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/80 transition">
+                <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Налаштування</span>
+            </button>
+
+            <!-- Кнопка Повного Екрану -->
+            <button onclick="toggleFullscreen()" class="p-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/80 transition" title="На весь екран">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ОСНОВНА СІТКА ДАШБОРДУ (Оптимізовано під 19.5:9 Landscape) -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
+        
+        <!-- ЛІВА КОЛОНКА (5/12): ГОДИННИК + ПОГОДА В ПОЛТАВІ -->
+        <div class="lg:col-span-5 flex flex-col gap-2.5 sm:gap-3">
+            
+            <!-- 1. ВЕЛИКИЙ ЦИФРОВИЙ ГОДИННИК ТА ДАТА -->
+            <section class="bg-card border border-cardBorder rounded-2xl p-4 flex flex-col justify-center items-center text-center relative overflow-hidden">
+                <div class="flex items-baseline justify-center font-mono font-bold tracking-tight text-white">
+                    <span id="clock-hm" class="text-6xl sm:text-7xl xl:text-8xl leading-none">12:00</span>
+                    <span id="clock-sec" class="text-2xl sm:text-3xl text-zinc-400 ml-1.5">:00</span>
+                </div>
+                <div class="mt-2 flex items-center gap-2 text-sm sm:text-base font-medium text-zinc-300">
+                    <span id="date-day" class="capitalize text-sky-400 font-semibold">Субота</span>
+                    <span class="text-zinc-600">•</span>
+                    <span id="date-full">21 листопада 2026</span>
+                </div>
+            </section>
+
+            <!-- 2. ВІДЖЕТ ПОГОДИ (OPEN-METEO ПОЛТАВА) -->
+            <section class="flex-1 bg-card border border-cardBorder rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Погода • Полтава</span>
+                        <div class="flex items-center gap-3 mt-1">
+                            <span id="weather-temp" class="text-4xl sm:text-5xl font-bold tracking-tight text-white">--°</span>
+                            <div class="text-xs text-zinc-400 space-y-0.5">
+                                <div id="weather-desc" class="text-sm font-medium text-zinc-200">Завантаження...</div>
+                                <div>Відчувається: <span id="weather-feels" class="text-zinc-200 font-medium">--°</span></div>
+                                <div>Вітер: <span id="weather-wind" class="text-zinc-200 font-medium">-- м/с</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Іконка погоди -->
+                    <div id="weather-icon" class="w-16 h-16 rounded-2xl bg-zinc-800/70 border border-zinc-700/50 flex items-center justify-center text-3xl">
+                        🌤️
+                    </div>
+                </div>
+
+                <!-- Погодинний прогноз на найближчі години -->
+                <div class="mt-3 pt-2.5 border-t border-zinc-800/80">
+                    <div id="hourly-forecast" class="grid grid-cols-4 gap-1.5 text-center">
+                        <!-- Заповнюється через JS -->
+                        <div class="bg-zinc-900/90 rounded-xl p-1.5 border border-zinc-800/60">
+                            <div class="text-[11px] text-zinc-400">--:--</div>
+                            <div class="text-base my-0.5">☁️</div>
+                            <div class="text-xs font-bold">--°</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ПРАВА КОЛОНКА (7/12): КАРТА ТРИВОГ + ГРАФІК ВІДКЛЮЧЕНЬ -->
+        <div class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-3">
+            
+            <!-- 3. КАРТА ПОВІТРЯНИХ ТРИВОГ ТА СТАТУС ПОЛТАВЩИНИ -->
+            <section class="bg-card border border-cardBorder rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                
+                <!-- Ліва частина: Статус Полтавської області -->
+                <div class="w-full sm:w-5/12 flex flex-col justify-between h-full">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Повітряна тривога</span>
+                            <span id="alerts-updated" class="text-[10px] text-zinc-500">Оновлено: щойно</span>
+                        </div>
+
+                        <!-- Головний банер для Полтавщини -->
+                        <div id="poltava-alert-banner" class="mt-2 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 transition-colors">
+                            <div class="flex items-center gap-2">
+                                <span id="poltava-alert-dot" class="h-3 w-3 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span id="poltava-alert-title" class="text-base sm:text-lg font-bold text-emerald-400 leading-tight">
+                                    Відбій тривоги
+                                </span>
+                            </div>
+                            <p id="poltava-alert-sub" class="text-xs text-emerald-300/80 mt-1">
+                                Полтавська область • Спокійно
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Статистика по Україні + швидкий перемикач демо -->
+                    <div class="mt-2.5 flex items-center justify-between text-xs text-zinc-400 bg-zinc-900/90 px-3 py-2 rounded-xl border border-zinc-800/80">
+                        <span>Активних областей: <strong id="active-regions-count" class="text-zinc-100">0</strong></span>
+                        <button onclick="toggleDemoMode()" class="text-sky-400 hover:text-sky-300 font-medium underline underline-offset-2">
+                            Тест тривоги
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Права частина: Стилізована карта областей України (SVG-сітка) -->
+                <div class="w-full sm:w-7/12 flex flex-col items-center justify-center bg-zinc-950/60 rounded-2xl p-2 border border-zinc-800/60">
+                    <svg id="ukraine-map" viewBox="0 0 460 280" class="w-full h-36 sm:h-40 max-h-44">
+                        <!-- Стилізовані полігони областей України для швидкого рендерингу на Redmi 8T -->
+                        <g id="map-regions" stroke="#18181b" stroke-width="2" stroke-linejoin="round">
+                            <!-- Захід -->
+                            <polygon id="reg-volyn" data-name="Волинська обл." points="45,35 85,30 90,75 40,80" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-rivne" data-name="Рівненська обл." points="85,30 125,35 120,85 90,75" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-lviv" data-name="Львівська обл." points="25,80 65,78 70,125 20,120" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-ternopil" data-name="Тернопільська обл." points="65,78 95,80 98,130 70,125" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-khmelnytskyi" data-name="Хмельницька обл." points="95,80 128,85 130,138 98,130" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-zakarpattia" data-name="Закарпатська обл." points="12,122 45,123 42,155 10,148" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-ivano" data-name="Івано-Франківська обл." points="45,123 72,126 75,165 42,155" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-chernivtsi" data-name="Чернівецька обл." points="72,145 115,142 115,168 75,165" fill="#27272a" class="region-node"/>
+                            
+                            <!-- Північ та Центр -->
+                            <polygon id="reg-zhytomyr" data-name="Житомирська обл." points="125,35 175,38 172,102 128,85" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-vinnytsia" data-name="Вінницька обл." points="130,102 182,105 185,158 130,148" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-kyiv" data-name="Київська обл." points="175,38 222,42 218,108 172,102" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-chernihiv" data-name="Чернігівська обл." points="222,22 278,25 272,82 220,78" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-cherkasy" data-name="Черкаська обл." points="182,105 242,100 245,142 185,142" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-kirovohrad" data-name="Кіровоградська обл." points="185,142 265,142 262,178 190,175" fill="#27272a" class="region-node"/>
+                            
+                            <!-- Північний Схід (ПОЛТАВА ВИДІЛЕНА) -->
+                            <polygon id="reg-sumy" data-name="Сумська обл." points="278,25 328,38 318,98 272,82" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-poltava" data-name="Полтавська обл." points="242,82 318,98 312,145 245,142" fill="#10b981" stroke="#ffffff" stroke-width="2.5" class="region-node"/>
+                            <polygon id="reg-kharkiv" data-name="Харківська обл." points="318,88 385,92 380,148 312,145" fill="#27272a" class="region-node"/>
+
+                            <!-- Південь та Схід -->
+                            <polygon id="reg-odesa" data-name="Одеська обл." points="145,162 195,175 185,245 135,235" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-mykolaiv" data-name="Миколаївська обл." points="195,175 245,178 240,222 190,218" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-dnipro" data-name="Дніпропетровська обл." points="265,142 342,146 335,192 262,178" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-kherson" data-name="Херсонська обл." points="240,195 298,195 295,238 238,232" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-zaporizhzhia" data-name="Запорізька обл." points="298,185 358,188 352,232 295,228" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-donetsk" data-name="Донецька обл." points="358,148 408,150 402,212 355,205" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-luhansk" data-name="Луганська обл." points="385,98 438,105 432,165 382,155" fill="#27272a" class="region-node"/>
+                            <polygon id="reg-crimea" data-name="АР Крим" points="255,242 315,242 305,274 250,270" fill="#27272a" class="region-node"/>
+                        </g>
+                        <!-- Підпис Полтави на карті -->
+                        <text x="280" y="118" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold" pointer-events="none">ПОЛТАВА</text>
+                    </svg>
+                    <div id="map-hover-info" class="text-[11px] text-zinc-400 h-4">
+                        Натисніть на область для перегляду статусу
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. ГРАФІК ВІДКЛЮЧЕННЯ ЕЛЕКТРОЕНЕРГІЇ (ПОЛТАВАОБЛЕНЕРГО) -->
+            <section class="flex-1 bg-card border border-cardBorder rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Графік світла</span>
+                        <!-- Вибір черги -->
+                        <select id="queue-selector" onchange="changeQueue(this.value)" class="bg-zinc-800 text-zinc-100 text-xs font-semibold rounded-xl px-2.5 py-1 border border-zinc-700 focus:outline-none">
+                            <option value="1.1">Черга 1.1</option>
+                            <option value="1.2">Черга 1.2</option>
+                            <option value="2.1">Черга 2.1</option>
+                            <option value="2.2">Черга 2.2</option>
+                            <option value="3.1" selected>Черга 3.1</option>
+                            <option value="3.2">Черга 3.2</option>
+                            <option value="4.1">Черга 4.1</option>
+                            <option value="4.2">Черга 4.2</option>
+                            <option value="5.1">Черга 5.1</option>
+                            <option value="5.2">Черга 5.2</option>
+                            <option value="6.1">Черга 6.1</option>
+                            <option value="6.2">Черга 6.2</option>
+                        </select>
+                    </div>
+
+                    <!-- Поточний статус електропостачання -->
+                    <div id="power-status-pill" class="flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="power-status-text">Зараз зі світлом</span>
+                    </div>
+                </div>
+
+                <!-- Інтерактивна 24-годинна шкала (00:00 - 23:00) -->
+                <div class="my-2.5">
+                    <div class="flex justify-between text-[10px] text-zinc-500 mb-1 px-0.5 font-mono">
+                        <span>00</span>
+                        <span>04</span>
+                        <span>08</span>
+                        <span>12</span>
+                        <span>16</span>
+                        <span>20</span>
+                        <span>23</span>
+                    </div>
+                    <!-- Сітка 24 годин -->
+                    <div id="power-timeline" class="grid grid-cols-12 sm:grid-cols-24 gap-1">
+                        <!-- Генерується через JS (24 клітинки) -->
+                    </div>
+                </div>
+
+                <!-- Легенда та підказка щодо редагування -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1 border-t border-zinc-800/80">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></i> Є світло</span>
+                        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></i> Можливе</span>
+                        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-600 inline-block"></i> Відключення</span>
+                    </div>
+                    <span class="text-zinc-500">Натисніть на годину, щоб змінити</span>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- МОДАЛЬНЕ ВІКНО НАЛАШТУВАНЬ (API ТОКЕН, ДЕМО, СКИДАННЯ) -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-card border border-zinc-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                <h3 class="text-base font-bold text-white">Налаштування інфо-екрана</h3>
+                <button onclick="closeSettingsModal()" class="text-zinc-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <!-- API токен alerts.in.ua -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1">
+                        API Токен alerts.in.ua (необов'язково)
+                    </label>
+                    <input type="text" id="input-alerts-token" placeholder="Вставте ваш токен..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                    <p class="text-[11px] text-zinc-500 mt-1">
+                        Безкоштовний токен можна отримати у офіційному боті @alerts_in_ua_bot. Без токена працює демо-режим.
+                    </p>
+                </div>
+
+                <!-- Перемикач демо-режиму -->
+                <div class="flex items-center justify-between bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+                    <div>
+                        <div class="font-medium text-zinc-200 text-xs">Демо-симуляція тривог</div>
+                        <div class="text-[11px] text-zinc-500">Імітує тривогу в Полтавській та сусідніх областях</div>
+                    </div>
+                    <input type="checkbox" id="checkbox-demo-mode" class="w-4 h-4 accent-sky-500">
+                </div>
+
+                <!-- Кнопки дій -->
+                <div class="flex items-center justify-between pt-2">
+                    <button onclick="resetDefaultSchedule()" class="text-xs text-rose-400 hover:text-rose-300 underline">
+                        Скинути графік світла
+                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="closeSettingsModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700">
+                            Скасувати
+                        </button>
+                        <button onclick="saveSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-500">
+                            Зберегти
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- СПЛИВАЮЧЕ ПОВІДОМЛЕННЯ (TOAST) ЗАМІСТЬ ALERT() -->
+    <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-zinc-800 text-white text-xs font-medium px-4 py-2.5 rounded-xl border border-zinc-700 shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Повідомлення
+    </div>
+
+    <script>
+        /* ==========================================================================
+           ГЛОБАЛЬНИЙ СТАН ДОДАТКУ ТА КОНСТАНТИ
+           ========================================================================== */
+        const POLTAVA_COORDS = { lat: 49.5883, lon: 34.5514 };
+        
+        // Стандартні шаблони графіків відключень (0 = є світло, 1 = можливе, 2 = відключення)
+        const DEFAULT_SCHEDULES = {
+            "1.1": [0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0],
+            "1.2": [0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1],
+            "2.1": [1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2],
+            "2.2": [2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2],
+            "3.1": [2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0],
+            "3.2": [0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0],
+            "4.1": [0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0],
+            "4.2": [1,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,0],
+            "5.1": [0,1,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2],
+            "5.2": [2,0,1,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2],
+            "6.1": [2,2,0,1,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0,0],
+            "6.2": [0,2,2,0,1,0,0,2,2,1,0,0,0,2,2,1,0,0,0,2,2,1,0,0]
+        };
+
+        let appState = {
+            queue: localStorage.getItem('poltava_queue') || '3.1',
+            schedules: JSON.parse(localStorage.getItem('poltava_schedules')) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULES)),
+            alertsToken: localStorage.getItem('alerts_token') || '',
+            demoMode: localStorage.getItem('alerts_demo') === 'true',
+            nightModeSetting: localStorage.getItem('night_mode') || 'auto', // 'auto', 'on', 'off'
+            wakeLock: null,
+            wakeLockEnabled: false
+        };
+
+        /* ==========================================================================
+           1. ЦИФРОВИЙ ГОДИННИК ТА ДАТА (УКРАЇНСЬКОЮ)
+           ========================================================================== */
+        const DAYS_UA = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'П’ятниця', 'Субота'];
+        const MONTHS_UA = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            document.getElementById('clock-hm').textContent = `${hours}:${minutes}`;
+            document.getElementById('clock-sec').textContent = `:${seconds}`;
+
+            const dayName = DAYS_UA[now.getDay()];
+            const dayNum = now.getDate();
+            const monthName = MONTHS_UA[now.getMonth()];
+            const year = now.getFullYear();
+
+            document.getElementById('date-day').textContent = dayName;
+            document.getElementById('date-full').textContent = `${dayNum} ${monthName} ${year}`;
+
+            // Перевірка нічного затемнення та оновлення індикатора поточної години на графіку світла
+            applyNightDimming(now.getHours());
+            if (seconds === '00') {
+                renderPowerTimeline();
+            }
+        }
+
+        /* ==========================================================================
+           2. ПРОГНОЗ ПОГОДИ ДЛЯ ПОЛТАВИ (OPEN-METEO API)
+           ========================================================================== */
+        function getWeatherIconAndText(code, isDay = 1) {
+            if (code === 0) return { icon: isDay ? '☀️' : '🌙', text: 'Ясно' };
+            if (code === 1 || code === 2) return { icon: isDay ? '🌤️' : '☁️', text: 'Мінлива хмарність' };
+            if (code === 3) return { icon: '☁️', text: 'Хмарно' };
+            if (code === 45 || code === 48) return { icon: '🌫️', text: 'Туман' };
+            if (code >= 51 && code <= 57) return { icon: '🌦️', text: 'Мряка' };
+            if (code >= 61 && code <= 67) return { icon: '🌧️', text: 'Дощ' };
+            if (code >= 71 && code <= 77) return { icon: '🌨️', text: 'Сніг' };
+            if (code >= 80 && code <= 82) return { icon: '🌧️', text: 'Злива' };
+            if (code >= 85 && code <= 86) return { icon: '❄️', text: 'Снігопад' };
+            if (code >= 95) return { icon: '⛈️', text: 'Гроза' };
+            return { icon: '🌡️', text: 'Невідомо' };
+        }
+
+        async function fetchWeather() {
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${POLTAVA_COORDS.lat}&longitude=${POLTAVA_COORDS.lon}&current=temperature_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&wind_speed_unit=ms&timezone=Europe%2FKyiv&forecast_days=2`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Помилка мережі погоди');
+                const data = await response.json();
+
+                // Поточна погода
+                const current = data.current;
+                const temp = Math.round(current.temperature_2m);
+                const feels = Math.round(current.apparent_temperature);
+                const wind = Math.round(current.wind_speed_10m * 10) / 10;
+                const weatherInfo = getWeatherIconAndText(current.weather_code, current.is_day);
+
+                document.getElementById('weather-temp').textContent = `${temp > 0 ? '+' : ''}${temp}°`;
+                document.getElementById('weather-feels').textContent = `${feels > 0 ? '+' : ''}${feels}°`;
+                document.getElementById('weather-wind').textContent = `${wind} м/с`;
+                document.getElementById('weather-desc').textContent = weatherInfo.text;
+                document.getElementById('weather-icon').textContent = weatherInfo.icon;
+
+                // Погодинний прогноз (наступні 4 інтервали по +3 години)
+                const nowHour = new Date().getHours();
+                const hourlyContainer = document.getElementById('hourly-forecast');
+                hourlyContainer.innerHTML = '';
+
+                let startIndex = data.hourly.time.findIndex(t => {
+                    const h = new Date(t).getHours();
+                    const d = new Date(t).getDate();
+                    return d === new Date().getDate() && h >= nowHour;
+                });
+                if (startIndex === -1) startIndex = 0;
+
+                for (let i = 1; i <= 4; i++) {
+                    const idx = startIndex + (i * 3);
+                    if (idx < data.hourly.time.length) {
+                        const timeObj = new Date(data.hourly.time[idx]);
+                        const hStr = String(timeObj.getHours()).padStart(2, '0') + ':00';
+                        const hTemp = Math.round(data.hourly.temperature_2m[idx]);
+                        const hInfo = getWeatherIconAndText(data.hourly.weather_code[idx], 1);
+
+                        hourlyContainer.innerHTML += `
+                            <div class="bg-zinc-900/90 rounded-xl p-1.5 border border-zinc-800/70">
+                                <div class="text-[11px] text-zinc-400 font-mono">${hStr}</div>
+                                <div class="text-base my-0.5">${hInfo.icon}</div>
+                                <div class="text-xs font-bold text-zinc-100">${hTemp > 0 ? '+' : ''}${hTemp}°</div>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (err) {
+                console.error('Weather fetch error:', err);
+                document.getElementById('weather-desc').textContent = 'Немає зв’язку';
+            }
+        }
+
+        /* ==========================================================================
+           3. КАРТА ПОВІТРЯНИХ ТРИВОГ ТА СТАТУС ПОЛТАВЩИНИ
+           ========================================================================== */
+        // Мапінг назв областей з API alerts.in.ua на ID полігонів SVG
+        const REGION_MAP_IDS = {
+            'Волинська область': 'reg-volyn',
+            'Рівненська область': 'reg-rivne',
+            'Львівська область': 'reg-lviv',
+            'Тернопільська область': 'reg-ternopil',
+            'Хмельницька область': 'reg-khmelnytskyi',
+            'Закарпатська область': 'reg-zakarpattia',
+            'Івано-Франківська область': 'reg-ivano',
+            'Чернівецька область': 'reg-chernivtsi',
+            'Житомирська область': 'reg-zhytomyr',
+            'Вінницька область': 'reg-vinnytsia',
+            'Київська область': 'reg-kyiv',
+            'м. Київ': 'reg-kyiv',
+            'Чернігівська область': 'reg-chernihiv',
+            'Черкаська область': 'reg-cherkasy',
+            'Кіровоградська область': 'reg-kirovohrad',
+            'Сумська область': 'reg-sumy',
+            'Полтавська область': 'reg-poltava',
+            'Харківська область': 'reg-kharkiv',
+            'Одеська область': 'reg-odesa',
+            'Миколаївська область': 'reg-mykolaiv',
+            'Дніпропетровська область': 'reg-dnipro',
+            'Херсонська область': 'reg-kherson',
+            'Запорізька область': 'reg-zaporizhzhia',
+            'Донецька область': 'reg-donetsk',
+            'Луганська область': 'reg-luhansk',
+            'Автономна Республіка Крим': 'reg-crimea'
+        };
+
+        let activeAlertRegionIds = new Set();
+
+        async function fetchAlerts() {
+            const demoBadge = document.getElementById('demo-badge');
+            
+            // Якщо увімкнено демо-режим
+            if (appState.demoMode) {
+                demoBadge.classList.remove('hidden');
+                activeAlertRegionIds = new Set([
+                    'reg-poltava', 'reg-sumy', 'reg-kharkiv', 'reg-dnipro', 
+                    'reg-donetsk', 'reg-luhansk', 'reg-zaporizhzhia', 'reg-crimea'
+                ]);
+                updateAlertsUI();
+                return;
+            } else {
+                demoBadge.classList.add('hidden');
+            }
+
+            // Якщо немає токена — показуємо спокійний стан (або пропонуємо токен)
+            if (!appState.alertsToken) {
+                activeAlertRegionIds = new Set(['reg-luhansk', 'reg-crimea']); // Статично окуповані/постійні
+                updateAlertsUI();
+                return;
+            }
+
+            // Спроба отримати дані з API alerts.in.ua
+            try {
+                const response = await fetch('https://api.alerts.in.ua/v1/iot/active_air_raid_alerts_by_oblast.json', {
+                    headers: {
+                        'Authorization': `Bearer ${appState.alertsToken}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Помилка авторизації або CORS');
+                const data = await response.json();
+                
+                // API повертає об'єкт або масив активних тривог
+                const newActive = new Set();
+                if (Array.isArray(data)) {
+                    data.forEach(item => {
+                        const regId = REGION_MAP_IDS[item.location_title] || REGION_MAP_IDS[item.location_oblast];
+                        if (regId) newActive.add(regId);
+                    });
+                } else if (typeof data === 'object') {
+                    Object.keys(data).forEach(key => {
+                        if (data[key] === 'A' || data[key] === 'P') {
+                            const regId = REGION_MAP_IDS[key];
+                            if (regId) newActive.add(regId);
+                        }
+                    });
+                }
+                activeAlertRegionIds = newActive;
+                updateAlertsUI();
+            } catch (err) {
+                console.warn('Alerts API fetch issue (можливе обмеження CORS у браузері):', err);
+                document.getElementById('alerts-updated').textContent = 'Помилка API / CORS';
+            }
+        }
+
+        function updateAlertsUI() {
+            const isPoltavaAlert = activeAlertRegionIds.has('reg-poltava');
+            const banner = document.getElementById('poltava-alert-banner');
+            const dot = document.getElementById('poltava-alert-dot');
+            const title = document.getElementById('poltava-alert-title');
+            const sub = document.getElementById('poltava-alert-sub');
+
+            if (isPoltavaAlert) {
+                banner.className = 'mt-2 p-3 rounded-2xl bg-rose-600/25 border border-rose-500 transition-colors';
+                dot.className = 'h-3 w-3 rounded-full bg-rose-500 shrink-0';
+                title.className = 'text-base sm:text-lg font-extrabold text-rose-400 leading-tight';
+                title.textContent = 'ПОВІТРЯНА ТРИВОГА!';
+                sub.className = 'text-xs text-rose-200 mt-1';
+                sub.textContent = 'Полтавська область • Пройдіть в укриття';
+            } else {
+                banner.className = 'mt-2 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 transition-colors';
+                dot.className = 'h-3 w-3 rounded-full bg-emerald-500 shrink-0';
+                title.className = 'text-base sm:text-lg font-bold text-emerald-400 leading-tight';
+                title.textContent = 'Відбій тривоги';
+                sub.className = 'text-xs text-emerald-300/80 mt-1';
+                sub.textContent = 'Полтавська область • Спокійно';
+            }
+
+            // Оновлення кольорів областей на SVG-карті
+            const allPolygons = document.querySelectorAll('#map-regions polygon');
+            allPolygons.forEach(poly => {
+                const id = poly.id;
+                if (activeAlertRegionIds.has(id)) {
+                    poly.setAttribute('fill', id === 'reg-poltava' ? '#e11d48' : '#be123c');
+                } else {
+                    poly.setAttribute('fill', id === 'reg-poltava' ? '#10b981' : '#27272a');
+                }
+            });
+
+            document.getElementById('active-regions-count').textContent = activeAlertRegionIds.size;
+            const now = new Date();
+            document.getElementById('alerts-updated').textContent = `Оновлено: ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        }
+
+        // Клік по області на карті для перегляду назви та статусу
+        document.querySelectorAll('#map-regions polygon').forEach(poly => {
+            poly.addEventListener('click', () => {
+                const name = poly.getAttribute('data-name');
+                const isAlert = activeAlertRegionIds.has(poly.id);
+                const infoEl = document.getElementById('map-hover-info');
+                infoEl.innerHTML = `<span class="text-zinc-200 font-semibold">${name}:</span> ${isAlert ? '<span class="text-rose-400 font-bold">Тривога</span>' : '<span class="text-emerald-400">Без тривоги</span>'}`;
+            });
+        });
+
+        function toggleDemoMode() {
+            appState.demoMode = !appState.demoMode;
+            localStorage.setItem('alerts_demo', appState.demoMode);
+            fetchAlerts();
+            showToast(appState.demoMode ? 'Увімкнено демо-симуляцію тривог' : 'Демо-режим вимкнено');
+        }
+
+        /* ==========================================================================
+           4. ГРАФІК ВІДКЛЮЧЕННЯ ЕЛЕКТРОЕНЕРГІЇ (ПОЛТАВАОБЛЕНЕРГО)
+           ========================================================================== */
+        function renderPowerTimeline() {
+            const timelineEl = document.getElementById('power-timeline');
+            const schedule = appState.schedules[appState.queue] || DEFAULT_SCHEDULES['3.1'];
+            const currentHour = new Date().getHours();
+
+            timelineEl.innerHTML = '';
+
+            schedule.forEach((state, hour) => {
+                const isCurrent = hour === currentHour;
+                let bgClass = 'bg-emerald-500/80 hover:bg-emerald-500 text-emerald-950'; // 0 - є світло
+                if (state === 1) bgClass = 'bg-amber-500/85 hover:bg-amber-500 text-amber-950'; // 1 - можливе
+                if (state === 2) bgClass = 'bg-rose-600/90 hover:bg-rose-600 text-white'; // 2 - відключення
+
+                const ringClass = isCurrent ? 'ring-2 ring-white scale-105 z-10 font-extrabold' : 'opacity-90';
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = `h-7 sm:h-8 rounded-lg text-[10px] font-mono font-bold flex items-center justify-center transition ${bgClass} ${ringClass}`;
+                cell.textContent = String(hour).padStart(2, '0');
+                cell.title = `${String(hour).padStart(2, '0')}:00 — натисніть, щоб змінити статус`;
+                
+                cell.onclick = () => cycleHourState(hour);
+                timelineEl.appendChild(cell);
+            });
+
+            updateCurrentPowerStatus(schedule, currentHour);
+        }
+
+        function cycleHourState(hour) {
+            const currentSchedule = appState.schedules[appState.queue];
+            currentSchedule[hour] = (currentSchedule[hour] + 1) % 3; // 0 -> 1 -> 2 -> 0
+            localStorage.setItem('poltava_schedules', JSON.stringify(appState.schedules));
+            renderPowerTimeline();
+        }
+
+        function updateCurrentPowerStatus(schedule, currentHour) {
+            const currentState = schedule[currentHour];
+            const pill = document.getElementById('power-status-pill');
+            const text = document.getElementById('power-status-text');
+
+            // Пошук наступної зміни стану
+            let nextChangeHour = null;
+            let nextState = null;
+            for (let i = 1; i <= 24; i++) {
+                const checkHour = (currentHour + i) % 24;
+                if (schedule[checkHour] !== currentState) {
+                    nextChangeHour = checkHour;
+                    nextState = schedule[checkHour];
+                    break;
+                }
+            }
+
+            const nextHourStr = nextChangeHour !== null ? `о ${String(nextChangeHour).padStart(2, '0')}:00` : '';
+
+            if (currentState === 0) {
+                pill.className = 'flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400';
+                pill.querySelector('span').className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = nextState === 2 ? `Є світло (вимкн. ${nextHourStr})` : `Є світло (можл. вимкн. ${nextHourStr})`;
+            } else if (currentState === 1) {
+                pill.className = 'flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-400';
+                pill.querySelector('span').className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = nextState === 2 ? `Можливе вимкн. (точне ${nextHourStr})` : `Можливе вимкн. (світло ${nextHourStr})`;
+            } else {
+                pill.className = 'flex items-center gap-2 px-3 py-1 rounded-xl bg-rose-600/20 border border-rose-500/40 text-xs font-semibold text-rose-400';
+                pill.querySelector('span').className = 'w-2 h-2 rounded-full bg-rose-500';
+                text.textContent = `Відключення (світло ${nextHourStr})`;
+            }
+        }
+
+        function changeQueue(newQueue) {
+            appState.queue = newQueue;
+            localStorage.setItem('poltava_queue', newQueue);
+            renderPowerTimeline();
+            showToast(`Обрано чергу ${newQueue}`);
+        }
+
+        /* ==========================================================================
+           5. РОЗУМНІ ФУНКЦІЇ ДЛЯ REDMI NOTE 8T (WAKE LOCK, НІЧНИЙ РЕЖИМ, FULLSCREEN)
+           ========================================================================== */
+        async function toggleWakeLock() {
+            const btnText = document.getElementById('wakelock-text');
+            if (!('wakeLock' in navigator)) {
+                showToast('Ваш браузер не підтримує Wake Lock. Увімкніть в налаштуваннях Android.');
+                return;
+            }
+
+            if (!appState.wakeLockEnabled) {
+                try {
+                    appState.wakeLock = await navigator.wakeLock.request('screen');
+                    appState.wakeLockEnabled = true;
+                    btnText.textContent = 'Екран: Завжди увімк.';
+                    document.getElementById('btn-wakelock').classList.add('border-amber-500/50', 'text-amber-300');
+                    showToast('Екран не буде вимикатися автоматично');
+
+                    appState.wakeLock.addEventListener('release', () => {
+                        appState.wakeLockEnabled = false;
+                        btnText.textContent = 'Екран: Авто';
+                        document.getElementById('btn-wakelock').classList.remove('border-amber-500/50', 'text-amber-300');
+                    });
+                } catch (err) {
+                    showToast('Не вдалося заблокувати вимкнення екрана');
+                }
+            } else {
+                if (appState.wakeLock) {
+                    await appState.wakeLock.release();
+                    appState.wakeLock = null;
+                }
+                appState.wakeLockEnabled = false;
+                btnText.textContent = 'Екран: Авто';
+                document.getElementById('btn-wakelock').classList.remove('border-amber-500/50', 'text-amber-300');
+                showToast('Стандартний режим сну екрана');
+            }
+        }
+
+        // Повторний запит Wake Lock при поверненні на вкладку
+        document.addEventListener('visibilitychange', async () => {
+            if (appState.wakeLockEnabled && document.visibilityState === 'visible') {
+                try {
+                    appState.wakeLock = await navigator.wakeLock.request('screen');
+                } catch (e) {}
+            }
+        });
+
+        function toggleNightModeSetting() {
+            const modes = ['auto', 'on', 'off'];
+            const nextIdx = (modes.indexOf(appState.nightModeSetting) + 1) % modes.length;
+            appState.nightModeSetting = modes[nextIdx];
+            localStorage.setItem('night_mode', appState.nightModeSetting);
+            applyNightDimming(new Date().getHours());
+            
+            const labels = { auto: 'Ніч: Авто', on: 'Ніч: Увімк.', off: 'Ніч: Вимк.' };
+            showToast(`Режим затемнення: ${labels[appState.nightModeSetting]}`);
+        }
+
+        function applyNightDimming(hour) {
+            const overlay = document.getElementById('night-dim-overlay');
+            const labelEl = document.getElementById('night-text');
+            const labels = { auto: 'Ніч: Авто', on: 'Ніч: Увімк.', off: 'Ніч: Вимк.' };
+            labelEl.textContent = labels[appState.nightModeSetting];
+
+            let shouldDim = false;
+            if (appState.nightModeSetting === 'on') shouldDim = true;
+            if (appState.nightModeSetting === 'auto' && (hour >= 23 || hour < 7)) shouldDim = true;
+
+            overlay.style.opacity = shouldDim ? '0.65' : '0';
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Повноекранний режим заблоковано браузером');
+                });
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        /* ==========================================================================
+           МОДАЛЬНЕ ВІКНО НАЛАШТУВАНЬ ТА СПОВІЩЕННЯ
+           ========================================================================== */
+        function openSettingsModal() {
+            document.getElementById('input-alerts-token').value = appState.alertsToken;
+            document.getElementById('checkbox-demo-mode').checked = appState.demoMode;
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSettings() {
+            appState.alertsToken = document.getElementById('input-alerts-token').value.trim();
+            appState.demoMode = document.getElementById('checkbox-demo-mode').checked;
+            
+            localStorage.setItem('alerts_token', appState.alertsToken);
+            localStorage.setItem('alerts_demo', appState.demoMode);
+            
+            closeSettingsModal();
+            fetchAlerts();
+            showToast('Налаштування збережено');
+        }
+
+        function resetDefaultSchedule() {
+            appState.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+            localStorage.setItem('poltava_schedules', JSON.stringify(appState.schedules));
+            renderPowerTimeline();
+            closeSettingsModal();
+            showToast('Графік відключень скинуто до стандартного');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        /* ==========================================================================
+           ІНІЦІАЛІЗАЦІЯ ПРИ ЗАВАНТАЖЕННІ СТОРІНКИ
+           ========================================================================== */
+        window.onload = function () {
+            // Встановлення збереженої черги у селекторі
+            document.getElementById('queue-selector').value = appState.queue;
+
+            // Запуск годинника щосекунди
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Перше завантаження погоди та оновлення кожні 20 хвилин
+            fetchWeather();
+            setInterval(fetchWeather, 20 * 60 * 1000);
+
+            // Перше завантаження тривог та оновлення кожні 45 секунд
+            fetchAlerts();
+            setInterval(fetchAlerts, 45 * 1000);
+
+            // Рендер графіка світла
+            renderPowerTimeline();
+        };
+    </script>
+</body>
+</html>
