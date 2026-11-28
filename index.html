@@ -251,4 +251,325 @@
 
     .region.poltava-highlight {
       stroke: #38bdf8;
-      stroke-width: 2.
+      stroke-width: 2.2;
+    }
+
+    .region.poltava-highlight.active-alert {
+      fill: #ef4444;
+      stroke: #ffffff;
+      stroke-width: 2.5;
+    }
+
+    /* Ліва нижня картка: Погода Полтава */
+    .weather-card {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .weather-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 100%;
+    }
+
+    .weather-now {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 8px;
+      border-right: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+
+    .weather-icon-big {
+      font-size: clamp(24px, 6.5vh, 36px);
+      line-height: 1;
+    }
+
+    .weather-temp-big {
+      font-size: clamp(22px, 6vh, 32px);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .weather-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .weather-details {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .weather-hourly {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hour-item {
+      background: #0f1624;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .hour-time {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .hour-ico {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .hour-temp {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Права верхня картка: Годинник */
+    .clock-card {
+      flex: 0.9;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(145deg, #131a2a 0%, #0f172a 100%);
+    }
+
+    .clock-time {
+      font-size: clamp(34px, 10.5vh, 56px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+
+    .clock-seconds {
+      font-size: 0.48em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .clock-date {
+      font-size: clamp(11px, 3vh, 14px);
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: capitalize;
+    }
+
+    /* Права нижня картка: Графік відключень */
+    .power-card {
+      flex: 1.65;
+      justify-content: space-between;
+    }
+
+    .power-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .power-title {
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .queue-select {
+      background: #0b0f19;
+      color: var(--accent);
+      border: 1px solid #334155;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 5px;
+      outline: none;
+    }
+
+    .power-now-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--green-bg);
+      color: #6ee7b7;
+    }
+
+    .power-now-badge.off {
+      background: var(--red-bg);
+      color: #fca5a5;
+    }
+
+    .power-now-badge.maybe {
+      background: var(--yellow-bg);
+      color: #fcd34d;
+    }
+
+    .hours-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 3px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .h-cell {
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(10px, 2.7vh, 13px);
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      font-variant-numeric: tabular-nums;
+      position: relative;
+    }
+
+    .h-cell.on {
+      background: var(--green-bg);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+
+    .h-cell.maybe {
+      background: var(--yellow-bg);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .h-cell.off {
+      background: var(--red-bg);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .h-cell.current-hour {
+      outline: 2px solid #ffffff;
+      outline-offset: -2px;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+    }
+
+    .power-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .legend-items {
+      display: flex;
+      gap: 8px;
+    }
+
+    .leg-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      margin-right: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Верхня компактна панель -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="badge-city">📍 Полтава</span>
+        <input type="password" id="apiToken" class="token-input" placeholder="Токен alerts.in.ua" title="Вставте API-токен alerts.in.ua" />
+        <button class="btn" id="saveTokenBtn">OK</button>
+      </div>
+      <div class="topbar-controls">
+        <button class="btn" id="testAlertBtn">🚨 Тест</button>
+        <button class="btn" id="wakeLockBtn">☀️ Екран</button>
+        <button class="btn" id="nightModeBtn">🌙 Ніч</button>
+        <button class="btn" id="fullscreenBtn">⛶</button>
+      </div>
+    </header>
+
+    <!-- Основна 2-колонкова сітка -->
+    <main class="main-grid">
+      <!-- Ліва колонка: Карта тривог + Погода -->
+      <section class="col-left">
+        <!-- Карта тривог -->
+        <div class="card alerts-card">
+          <div class="alert-header">
+            <div class="alert-status-pill" id="poltavaStatus">
+              <span class="dot"></span>
+              <span id="poltavaStatusText">Полтавська обл.: Відбій тривоги</span>
+            </div>
+            <span class="alert-meta" id="alertUpdateTime">Оновлено: --:--</span>
+          </div>
+          <div class="map-wrapper">
+            <svg id="ukraine-map" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet">
+              <g id="regions-layer">
+                <!-- Захід -->
+                <path id="reg-volyn" class="region" data-name="Волинська область" d="M65,45 L115,40 L125,85 L75,95 Z" />
+                <path id="reg-rivne" class="region" data-name="Рівненська область" d="M115,40 L165,45 L160,95 L125,85 Z" />
+                <path id="reg-lviv" class="region" data-name="Львівська область" d="M40,95 L85,95 L95,145 L45,150 Z" />
+                <path id="reg-ternopil" class="region" data-name="Тернопільська область" d="M95,105 L130,100 L132,155 L98,155 Z" />
+                <path id="reg-khmelnytskyi" class="region" data-name="Хмельницька область" d="M130,95 L170,95 L172,160 L132,155 Z" />
+                <path id="reg-zakarpattia" class="region" data-name="Закарпатська область" d="M22,150 L62,150 L58,185 L20,180 Z" />
+                <path id="reg-ivano" class="region" data-name="Івано-Франківська область" d="M62,148 L98,150 L95,192 L60,185 Z" />
+                <path id="reg-chernivtsi" class="region" data-name="Чернівецька область" d="M96,172 L145,170 L142,195 L95,193 Z" />
+
+                <!-- Північ та Центр -->
+                <path id="reg-zhytomyr" class="region" data-name="Житомирська область" d="M165,45 L225,48 L222,115 L170,110 Z" />
+                <path id="reg-kyiv" class="region" data-name="Київська область" d="M225,48 L280,55 L278,125 L222,118 Z" />
+                <path id="reg-chernihiv" class="region" data-name="Чернігівська область" d="M278,30 L345,32 L342,98 L280,95 Z" />
+                <path id="reg-sumy" class="region" data-name="Сумська область" d="M345,35 L405,55 L395,125 L342,110 Z" />
+
+                <path id="reg-vinnytsia" class="region" data-name="Вінницька область" d="M170,125 L230,125 L235,180 L172,175 Z" />
+                <path id="reg-cherkasy" class="region" data-name="Черкаська область" d="M232,122 L298,125 L295,168 L233,165 Z" />
+                <path id="reg-poltava" class="region poltava-highlight" data-name="Полтавська область" d="M298,102 L378,110 L375,165 L296,160 Z" />
+                <path id="reg-kirovohrad" class="region" data-name="Кіровоградська область" d="M235,166 L315,165 L312,205 L235,202 Z" />
+
+                <!-- Схід -->
+                <path id="reg-kharkiv" class="region" data-name="Харківська область" d="M378,112 L455,118 L450,180 L375,172 Z" />
+                <path id="reg-luhansk" class="region" data-name="Луганська область" d="M495,135 L555,145 L548,220 L490,210 Z" />
+                <path id="reg-donetsk" class="region" data-name="Донецька область" d="M448,175 L495,180 L488,255 L438,248 Z" />
+                <path id="reg-dnipro" class="region" data-name="Дніпропетровська область" d="M315,165 L438,175 L432,225 L312,215 Z" />
+
+                <!-- Південь -->
+                <path id="reg-odesa" class="region" data-name="Одеська область" d="M185,185 L242,195 L230,295 L175,285 Z" />
+                <path id="reg-mykolaiv" class="region" data-name="Миколаївська область" d="M242,202 L298,205 L292,265 L236,260 Z" />
+                <path id="reg-kherson" class="region" data-name="Херсонська область" d="M295,225 L368,230 L362,290 L290,282 Z" />
+                <path id="reg-zaporizhzhia" class="region" data-name="Запорізька область" d="M368,218 L438,225 L430,282 L364,278 Z" />
+                <path id="reg-crimea" class="region" data-name="Автономна Республіка Крим" d="M315,302 L395,305 L385,360 L310,352 Z" />
+              </g>
+              <text x="337" y="138" fill="#ffffff" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none">Полтава</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Погода у Полтаві -->
+        <div class="card weather-card">
+          <div class="weather-row">
+            <div class="weather-now">
+              <div class="weather-icon-big" id="wIcon">⛅</div>
+              <div>
+                <div class="weather-temp-big" id="wTemp">--°</div>
+                <div class="weather-desc" id="wDesc">За
